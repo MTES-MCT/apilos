@@ -1,0 +1,6 @@
+# Les jobs sont definis dans des fichiers dedies, inclus depuis .gitlab/ci/.
+stages:
+  - renovate
+
+include:
+  - local: '/.gitlab-ci/renovate.gitlab-ci.yaml'

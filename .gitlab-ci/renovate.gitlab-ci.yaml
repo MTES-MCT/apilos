@@ -1,0 +1,12 @@
+enovate:
+  stage: renovate
+  image: renovate/renovate
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  variables:
+    RENOVATE_PLATFORM: gitlab
+    RENOVATE_ENDPOINT: $CI_API_V4_URL
+    RENOVATE_REPOSITORIES: $CI_PROJECT_PATH
+    RENOVATE_TOKEN: $RENOVATE_TOKEN
+  script:
+    - renovate
