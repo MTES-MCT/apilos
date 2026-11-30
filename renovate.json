@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "prConcurrentLimit": 10,
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Labels Python",
+      "matchManagers": ["pip_requirements", "pip-compile"],
+      "addLabels": ["python"]
+    },
+    {
+      "description": "Labels JavaScript",
+      "matchManagers": ["npm"],
+      "addLabels": ["javascript"]
+    },
+    {
+      "description": "Labels GitHub Actions (à retirer après la migration vers GitLab CI)",
+      "matchManagers": ["github-actions"],
+      "addLabels": ["github_actions"]
+    }
+  ]
+}
