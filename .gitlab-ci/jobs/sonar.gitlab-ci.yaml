@@ -1,0 +1,27 @@
+sonar:
+  image:
+    name: harbor-cds.sully-group.fr/proxy_cache/sonarsource/sonar-scanner-cli:latest
+    entrypoint: [ "" ]
+  stage: coding-standard
+  allow_failure: false
+  variables:
+    SONAR_SCANNER_OPTS: |
+      -Dsonar.links.ci=$CI_PIPELINE_URL
+      -Dsonar.links.scm=$CI_PROJECT_URL
+      -Dsonar.token=${SONAR_TOKEN}
+      -Dsonar.projectKey=${SONAR_PROJECT_KEY}
+      -Dsonar.scm.provider=git
+      -Dsonar.python.coverage.reportPaths=coverage.xml
+      -Dsonar.qualitygate.wait=true
+      ${ADDITIONNAL_SONAR_SCANNER_OPTS}
+  script:
+    - |
+      # if the job is running in a merge request context, add the pull request parameters to the sonar-scanner command
+      if [[ -n "$CI_MERGE_REQUEST_IID" ]]; then
+        SONAR_SCANNER_OPTS="$SONAR_SCANNER_OPTS -Dsonar.pullrequest.key=$CI_MERGE_REQUEST_IID"
+        SONAR_SCANNER_OPTS="$SONAR_SCANNER_OPTS -Dsonar.pullrequest.branch=$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+        SONAR_SCANNER_OPTS="$SONAR_SCANNER_OPTS -Dsonar.pullrequest.base=$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+        SONAR_SCANNER_OPTS="$SONAR_SCANNER_OPTS -Dsonar.gitlab.commit_sha=$CI_COMMIT_SHA"
+        SONAR_SCANNER_OPTS="$SONAR_SCANNER_OPTS -Dsonar.gitlab.ref_name=$CI_COMMIT_REF_NAME"
+      fi
+    - sonar-scanner -X

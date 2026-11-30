@@ -1,0 +1,29 @@
+test:
+  image: ${APP_IMAGE}:${DOCKER_TAG}
+  stage: test
+  needs:
+    - dependencies
+  services:
+    - name: harbor-cds.sully-group.fr/proxy_cache/library/postgres:15.2-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: apilos
+    POSTGRES_PASSWORD: apilos
+    POSTGRES_DB: apilos
+    DATABASE_URL: "postgresql://apilos:apilos@postgres:5432/apilos"
+    DB_READONLY: "postgresql://apilos:apilos@postgres:5432/apilos"
+    SECRET_KEY: "secret-key"
+    DEBUG: "False"
+  script:
+    - source .venv/bin/activate
+    - coverage run -m pytest
+    - coverage report
+    - coverage xml -o coverage.xml
+    - python manage.py collectstatic --noinput --dry-run
+  artifacts:
+    paths:
+      - coverage.xml
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml

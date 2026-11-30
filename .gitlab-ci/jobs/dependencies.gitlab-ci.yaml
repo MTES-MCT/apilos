@@ -1,0 +1,15 @@
+dependencies:
+  image: ${APP_IMAGE}:${DOCKER_TAG}
+  stage: build
+  needs:
+    - build-image
+  script:
+    - python -m venv .venv
+    - source .venv/bin/activate
+    - pip install -r requirements.txt -r dev-requirements.txt
+    - npm i
+  artifacts:
+    paths:
+      - node_modules/
+      - .venv/
+    expire_in: 1h

@@ -1,0 +1,88 @@
+default:
+  tags:
+    - k8s
+
+stages:
+  - build
+  - lint
+  - security
+  - test
+  - coding-standard
+
+variables:
+  DOCKER_TAG: local
+
+workflow:
+  name: "Pipeline for MR: $CI_MERGE_REQUEST_ID"
+  rules:
+    - when: always
+
+include:
+  - local: '.gitlab-ci/jobs/docker.gitlab-ci.yaml'
+  - local: '.gitlab-ci/jobs/dependencies.gitlab-ci.yaml'
+  - project: 'PHP/gitlab-ci-template/eslint'
+    ref: main
+    file: '/template/eslint.template.yaml'
+  - local: '.gitlab-ci/jobs/test.gitlab-ci.yaml'
+  - local: '.gitlab-ci/jobs/sonar.gitlab-ci.yaml'
+
+build-image:
+  before_script:
+    - !reference [.docker-image-setup, before_script]
+    - |
+      if PULL_OUTPUT=$(docker pull "$IMAGE" 2>&1); then
+        IMAGE_HASH=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.sha256" }}' "$IMAGE")
+        IMAGE_TARGET=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.target" }}' "$IMAGE")
+        if [ "$IMAGE_HASH" = "$DOCKERFILE_HASH" ] && [ "$IMAGE_TARGET" = "$TARGET" ]; then
+          echo "L'image $IMAGE existe et son Dockerfile est inchangé."
+          exit 0
+        fi
+        echo "Le Dockerfile ou la cible de $IMAGE a changé ; reconstruction."
+      else
+        case "$PULL_OUTPUT" in
+          *"manifest unknown"*|*"MANIFEST_UNKNOWN"*|*"name unknown"*|*"NAME_UNKNOWN"*|*"unknown: repository ${APP_IMAGE#*/} not found"*|*"unknown: artifact ${IMAGE#*/} not found"*)
+            echo "L'image $IMAGE n'existe pas ; construction."
+            ;;
+          *)
+            printf '%s\n' "$PULL_OUTPUT" >&2
+            exit 1
+            ;;
+        esac
+      fi
+
+
+ruff check:
+  image: ${APP_IMAGE}:${DOCKER_TAG}
+  stage: lint
+  needs:
+    - dependencies
+  script:
+    - source .venv/bin/activate
+    - ruff check .
+
+npm audit:
+  image: harbor-cds.sully-group.fr/proxy_cache/library/node:26
+  stage: security
+  needs:
+    - dependencies
+  variables:
+    GITLAB_API_NOTES_URL: "https://git.sully-group.fr/api/v4/projects/${CI_MERGE_REQUEST_PROJECT_ID}/merge_requests/${CI_MERGE_REQUEST_IID}/notes"
+  allow_failure: true
+  before_script:
+    - npm install -g @netly/npm-audit-markdown
+  script:
+    - npm audit --json >> audit.json || EXIT_CODE=$?
+    - EXIT_CODE=${EXIT_CODE:-0}
+    - >
+      if [ "$EXIT_CODE" -ne 0 ]; then
+        cat audit.json | npx @netly/npm-audit-markdown --output report.md
+        echo "Audit npm créer, ajout d'une discussion dans la MR"
+        curl -X POST "${GITLAB_API_NOTES_URL}" -H "$PRIVATE_TOKEN" --data-urlencode "body=$(cat report.md)" -v
+      fi
+
+eslint:
+  allow_failure: true # Temporaire
+
+sonar:
+  needs:
+    - test

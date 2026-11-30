@@ -1,6 +1,24 @@
-# Les jobs sont definis dans des fichiers dedies, inclus depuis .gitlab/ci/.
+default:
+  tags:
+    - k8s
+
 stages:
+  - mr
+  - dev
   - renovate
+
+variables:
+  APP_IMAGE: harbor-cds.sully-group.fr/minlog/siap/apilos
 
 include:
   - local: '/.gitlab-ci/renovate.gitlab-ci.yaml'
+
+mr:
+  stage: mr
+  trigger:
+    include: '.gitlab-ci/mr.gitlab-ci.yaml'
+    strategy: depend
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+        && $CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED == "true"
+    - when: never
