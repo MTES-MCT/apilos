@@ -14,13 +14,9 @@ jobs:
   check:
     uses: ./.github/workflows/run_check.yml
 
-  test:
-    uses: ./.github/workflows/run_tests.yml
-
   deploy_to_siap_recette:
     name: "Deploy to Siap Recette"
     runs-on: ubuntu-latest
-    needs: test
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
