@@ -1,0 +1,46 @@
+# Job de test unitaire migre depuis GitHub Actions (.github/workflows/run_tests.yml)
+test:
+  stage: test
+  image: python:3.12
+  services:
+    - name: postgres:15.2-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: apilos
+    POSTGRES_PASSWORD: apilos
+    POSTGRES_DB: apilos
+    # Dans GitLab CI, le service est joignable via son alias (pas localhost)
+    DATABASE_URL: postgres://apilos:apilos@postgres:5432/apilos
+    DB_READONLY: postgres://apilos:apilos@postgres:5432/apilos
+    SECRET_KEY: secret-key
+    DEBUG: "False"
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  cache:
+    key:
+      files:
+        - requirements.txt
+        - dev-requirements.txt
+    paths:
+      - .cache/pip
+  before_script:
+    - pip install pip-tools
+    - pip install -r requirements.txt -r dev-requirements.txt
+    # Attendre que le service postgres soit pret (healthcheck cote runner non garanti)
+    - |
+      for i in $(seq 1 30); do
+        python -c "import psycopg; psycopg.connect('postgres://apilos:apilos@postgres:5432/apilos')" && break
+        echo "En attente de postgres... ($i/30)"
+        sleep 2
+      done
+  script:
+    - python manage.py makemigrations --check --dry-run
+    - python manage.py collectstatic --noinput --dry-run
+    - python -m pytest --junitxml=junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
+    expire_in: 1 week
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
