@@ -1,4 +1,5 @@
 .docker-image-setup:
+    image: harbor-cds.sully-group.fr/industrialisation/docker:29.2.1-cli
     before_script:
       - TAG=$(printf '%s' "$DOCKER_TAG" | sed 's|/|-|')
       - IMAGE="${APP_IMAGE}:${TAG}"
@@ -10,20 +11,63 @@
       - mkdir -p "$HOME/.docker"
       - printf '%s' "$HARBOR_AUTH_CONFIG" | base64 -d > "$HOME/.docker/config.json"
 
+.docker-build-script:
+  script:
+    - docker build -f "$DOCKERFILE" --target "$TARGET" -t "$IMAGE" $DOCKER_CONTEXT --no-cache
+      --label fr.gouv.apilos.dockerfile.sha256="$DOCKERFILE_HASH"
+      --label fr.gouv.apilos.dockerfile.target="$TARGET"
+      --label org.opencontainers.image.base.name="$APP_IMAGE"
+      --label org.opencontainers.image.created="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+      --label org.opencontainers.image.ref.title="${CI_PROJECT_NAMESPACE}-${CI_PROJECT_NAME}"
+      --label org.opencontainers.image.revision="$CI_COMMIT_SHA"
+      --label org.opencontainers.image.source="$CI_PROJECT_URL"
+      --label org.opencontainers.image.title="$CI_PROJECT_TITLE"
+      --label org.opencontainers.image.version="$TAG"
+      --label maintainer="${GITLAB_USER_LOGIN} <${GITLAB_USER_EMAIL}>"
+    - docker push "$IMAGE"
+
+.docker-build-image:
+  extends:
+    - .docker-image-setup
+    - .docker-build-script
+
+.docker-build-image-if-unchanged:
+  extends: .docker-build-image
+  before_script:
+    - !reference [.docker-image-setup, before_script]
+    - |
+      if PULL_OUTPUT=$(docker pull "$IMAGE" 2>&1); then
+        IMAGE_HASH=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.sha256" }}' "$IMAGE")
+        IMAGE_TARGET=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.target" }}' "$IMAGE")
+        if [ "$IMAGE_HASH" = "$DOCKERFILE_HASH" ] && [ "$IMAGE_TARGET" = "$TARGET" ]; then
+          echo "L'image $IMAGE existe et son Dockerfile est inchangé."
+          exit 0
+        fi
+        echo "Le Dockerfile ou la cible de $IMAGE a changé ; reconstruction."
+      else
+        case "$PULL_OUTPUT" in
+          *"manifest unknown"*|*"MANIFEST_UNKNOWN"*|*"name unknown"*|*"NAME_UNKNOWN"*|*"unknown: repository ${APP_IMAGE#*/} not found"*|*"unknown: artifact ${IMAGE#*/} not found"*)
+            echo "L'image $IMAGE n'existe pas ; construction."
+            ;;
+          *)
+            printf '%s\n' "$PULL_OUTPUT" >&2
+            exit 1
+            ;;
+        esac
+      fi
+
 build-image:
-    extends: .docker-image-setup
-    image: harbor-cds.sully-group.fr/industrialisation/docker:29.2.1-cli
-    stage: build
-    script:
-      - docker build -f "$DOCKERFILE" --target "$TARGET" -t "$IMAGE" $DOCKER_CONTEXT --no-cache
-        --label fr.gouv.apilos.dockerfile.sha256="$DOCKERFILE_HASH"
-        --label fr.gouv.apilos.dockerfile.target="$TARGET"
-        --label org.opencontainers.image.base.name="$APP_IMAGE"
-        --label org.opencontainers.image.created="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-        --label org.opencontainers.image.ref.title="${CI_PROJECT_NAMESPACE}-${CI_PROJECT_NAME}"
-        --label org.opencontainers.image.revision="$CI_COMMIT_SHA"
-        --label org.opencontainers.image.source="$CI_PROJECT_URL"
-        --label org.opencontainers.image.title="$CI_PROJECT_TITLE"
-        --label org.opencontainers.image.version="$TAG"
-        --label maintainer="${GITLAB_USER_LOGIN} <${GITLAB_USER_EMAIL}>"
-      - docker push "$IMAGE"
+  extends: .docker-build-image-if-unchanged
+  stage: build
+
+.docker-build-image-prod:
+  extends: .docker-build-image
+  stage: deploy
+  variables:
+    DOCKER_TARGET: rancher
+    DOCKER_TAG: $CI_COMMIT_REF_NAME
+    DOCKER_CONTEXT: .
+  rules:
+    - if: $CI_COMMIT_REF_PROTECTED == "true"
+      when: always
+    - when: never

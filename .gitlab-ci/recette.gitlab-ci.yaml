@@ -1,0 +1,30 @@
+default:
+  tags:
+    - k8s
+
+stages:
+  - build
+  - security
+  - test
+  - coding-standard
+  - deploy
+
+workflow:
+  name: "Pipeline for commit $CI_COMMIT_REF_NAME"
+  rules:
+    - when: always
+
+include:
+  - local: '.gitlab-ci/jobs/docker.gitlab-ci.yaml'
+  - local: '.gitlab-ci/jobs/dependencies.gitlab-ci.yaml'
+  - local: '.gitlab-ci/jobs/test.gitlab-ci.yaml'
+  - local: '.gitlab-ci/jobs/sonar.gitlab-ci.yaml'
+
+sonar:
+  needs:
+    - test
+
+build-image-prod:
+  extends: .docker-build-image-prod
+  needs:
+    - sonar

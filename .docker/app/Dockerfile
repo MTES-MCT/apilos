@@ -31,10 +31,28 @@ COPY --from=base_node /usr/local/ /usr/local/
 ARG DEPLOYMENT_DIR=/app
 WORKDIR ${DEPLOYMENT_DIR}
 
+ENV PATH="/opt/venv/bin:$PATH"
+RUN python -m venv /opt/venv
+
 COPY --exclude=.docker \
      --exclude=.github \
+     --exclude=.gitlab-ci \
      --exclude=Makefile \
      --exclude=.gitlab-ci.yml \
+     --exclude=docs \
+     --exclude=**/tests \
+     --exclude=**/*_for_tests.json \
+     --exclude=media/** \
+     --exclude=bin \
+     --exclude=.env \
+     --exclude=.env.test \
+     --exclude=.env.test.local \
+     --exclude=.eslintrc.js \
+     --exclude=.gitignore \
+     --exclude=dev-requirements.* \
+     --exclude=sonar-project.properties \
+     --exclude=.venv \
+     --exclude=Procfile* \
      . .
 
 RUN pip install --no-cache-dir -r requirements.txt
@@ -45,6 +63,9 @@ FROM base AS rancher
 ARG DEPLOYMENT_DIR=/app
 WORKDIR ${DEPLOYMENT_DIR}
 
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY --from=build_deps /opt/venv /opt/venv
 COPY --from=build_deps $DEPLOYMENT_DIR $DEPLOYMENT_DIR
 COPY --chmod=755 .docker/app/rancher/entrypoint.sh /usr/local/bin/entrypoint
 

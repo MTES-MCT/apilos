@@ -10,7 +10,7 @@ stages:
   - coding-standard
 
 variables:
-  DOCKER_TAG: local
+  DOCKER_TAG: ${DOCKER_LOCAL_TAG}
 
 workflow:
   name: "Pipeline for MR: $CI_MERGE_REQUEST_ID"
@@ -25,31 +25,6 @@ include:
     file: '/template/eslint.template.yaml'
   - local: '.gitlab-ci/jobs/test.gitlab-ci.yaml'
   - local: '.gitlab-ci/jobs/sonar.gitlab-ci.yaml'
-
-build-image:
-  before_script:
-    - !reference [.docker-image-setup, before_script]
-    - |
-      if PULL_OUTPUT=$(docker pull "$IMAGE" 2>&1); then
-        IMAGE_HASH=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.sha256" }}' "$IMAGE")
-        IMAGE_TARGET=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.target" }}' "$IMAGE")
-        if [ "$IMAGE_HASH" = "$DOCKERFILE_HASH" ] && [ "$IMAGE_TARGET" = "$TARGET" ]; then
-          echo "L'image $IMAGE existe et son Dockerfile est inchangé."
-          exit 0
-        fi
-        echo "Le Dockerfile ou la cible de $IMAGE a changé ; reconstruction."
-      else
-        case "$PULL_OUTPUT" in
-          *"manifest unknown"*|*"MANIFEST_UNKNOWN"*|*"name unknown"*|*"NAME_UNKNOWN"*|*"unknown: repository ${APP_IMAGE#*/} not found"*|*"unknown: artifact ${IMAGE#*/} not found"*)
-            echo "L'image $IMAGE n'existe pas ; construction."
-            ;;
-          *)
-            printf '%s\n' "$PULL_OUTPUT" >&2
-            exit 1
-            ;;
-        esac
-      fi
-
 
 ruff check:
   image: ${APP_IMAGE}:${DOCKER_TAG}
@@ -81,6 +56,8 @@ npm audit:
       fi
 
 eslint:
+  needs:
+    - build-image
   allow_failure: true # Temporaire
 
 sonar:

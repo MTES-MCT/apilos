@@ -5,13 +5,18 @@ default:
 stages:
   - mr
   - dev
+  - recette
+  - test
   - renovate
+  - security
 
 variables:
   APP_IMAGE: harbor-cds.sully-group.fr/minlog/siap/apilos
+  DOCKER_LOCAL_TAG: local-3.12
 
 include:
   - local: '/.gitlab-ci/renovate.gitlab-ci.yaml'
+  - template: Jobs/SAST.gitlab-ci.yml
 
 mr:
   stage: mr
@@ -22,3 +27,33 @@ mr:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
         && $CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED == "true"
     - when: never
+
+dev:
+  stage: dev
+  trigger:
+    include: '.gitlab-ci/dev.gitlab-ci.yaml'
+    strategy: depend
+  rules:
+    - if: $CI_COMMIT_REF_NAME == 'develop'
+    - when: never
+
+recette:
+  stage: recette
+  trigger:
+    include: '.gitlab-ci/recette.gitlab-ci.yaml'
+    strategy: depend
+  rules:
+    - if: $CI_COMMIT_REF_NAME == 'recette'
+    - when: never
+
+cve-report:
+  image: harbor-cds.sully-group.fr/industrialisation/cve-reporter:latest
+  stage: security
+  script:
+    - /entrypoint.sh
+  variables:
+    HARBOR_PROJECT_PATH: "${APP_IMAGE}:$CI_COMMIT_REF_NAME"
+  rules:
+    - if: $CI_COMMIT_REF_PROTECTED == "true" && $CI_COMMIT_REF_NAME =~ /^(recette|develop)$/
+    - when: manual
+      allow_failure: true
