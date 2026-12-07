@@ -4,7 +4,7 @@ dataclasses-json
 dj-database-url
 dj-static
 dj-static
-Django
+Django>=5.2.20,<6.0
 django-anymail[sendinblue]
 django-cas-ng
 django-celery-results
