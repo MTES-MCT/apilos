@@ -1,0 +1,29 @@
+.docker-image-setup:
+    before_script:
+      - TAG=$(printf '%s' "$DOCKER_TAG" | sed 's|/|-|')
+      - IMAGE="${APP_IMAGE}:${TAG}"
+      - TARGET="${DOCKER_TARGET:-local}"
+      - DOCKERFILE=.docker/app/Dockerfile
+      - DOCKERFILE_HASH=$(sha256sum "$DOCKERFILE")
+      - DOCKERFILE_HASH=${DOCKERFILE_HASH%% *}
+      - DOCKER_CONTEXT=${DOCKER_CONTEXT:-.docker/app}
+      - mkdir -p "$HOME/.docker"
+      - printf '%s' "$HARBOR_AUTH_CONFIG" | base64 -d > "$HOME/.docker/config.json"
+
+build-image:
+    extends: .docker-image-setup
+    image: harbor-cds.sully-group.fr/industrialisation/docker:29.2.1-cli
+    stage: build
+    script:
+      - docker build -f "$DOCKERFILE" --target "$TARGET" -t "$IMAGE" $DOCKER_CONTEXT --no-cache
+        --label fr.gouv.apilos.dockerfile.sha256="$DOCKERFILE_HASH"
+        --label fr.gouv.apilos.dockerfile.target="$TARGET"
+        --label org.opencontainers.image.base.name="$APP_IMAGE"
+        --label org.opencontainers.image.created="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+        --label org.opencontainers.image.ref.title="${CI_PROJECT_NAMESPACE}-${CI_PROJECT_NAME}"
+        --label org.opencontainers.image.revision="$CI_COMMIT_SHA"
+        --label org.opencontainers.image.source="$CI_PROJECT_URL"
+        --label org.opencontainers.image.title="$CI_PROJECT_TITLE"
+        --label org.opencontainers.image.version="$TAG"
+        --label maintainer="${GITLAB_USER_LOGIN} <${GITLAB_USER_EMAIL}>"
+      - docker push "$IMAGE"

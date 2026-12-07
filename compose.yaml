@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: harbor-cds.sully-group.fr/proxy_cache/library/postgres:15.2-alpine
+    environment:
+      - POSTGRES_USER=apilos
+      - POSTGRES_PASSWORD=apilos
+    volumes:
+      - pg_data:/var/lib/postgresql
+      - .docker/postgres/scripts/:/docker-entrypoint-initdb.d
+      - .docker/postgres/conf/postgresql.conf:/etc/postgresql/postgresql.conf
+    ports:
+      - "5433:5432"
+
+  redis:
+    image: harbor-cds.sully-group.fr/proxy_cache/library/redis:7.0
+    restart: unless-stopped
+    command: redis-server /usr/local/etc/redis/redis.conf
+    volumes:
+      - redis_data:/data:delegated
+      - .docker/redis/conf/redis.conf:/usr/local/etc/redis/redis.conf
+
+  app:
+    build:
+      context: .docker/app
+      target: local
+    image: apilos_app
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: tail -f /dev/null
+    ports:
+      - "80:8000"
+
+  celery:
+    build:
+      context: .docker/app
+      target: local
+    image: apilos_app
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: python -m celery -A core.worker worker -B -l INFO
+
+  clamav:
+    image: harbor-cds.sully-group.fr/proxy_cache/clamav/clamav:1.5
+    ports:
+      - "3310:3310"
+
+volumes:
+  redis_data:
+  pg_data:
