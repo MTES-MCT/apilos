@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 import jinja2
 from django.conf import settings
 from django.test import TestCase, override_settings
-from docxtpl import DocxTemplate
+from docform import DocxTemplate
 from unittest_parametrize import ParametrizedTestCase, param, parametrize
 
 from bailleurs.models import SousNatureBailleur

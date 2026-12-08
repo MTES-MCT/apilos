@@ -17,7 +17,7 @@ django-storages
 django-waffle
 djangorestframework
 djangorestframework-simplejwt
-docxtpl
+docform
 drf-spectacular
 gunicorn
 Jinja2
