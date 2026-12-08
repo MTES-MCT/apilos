@@ -5,6 +5,7 @@ sonar:
   stage: coding-standard
   allow_failure: false
   variables:
+    GIT_DEPTH: "0"
     SONAR_SCANNER_OPTS: |
       -Dsonar.links.ci=$CI_PIPELINE_URL
       -Dsonar.links.scm=$CI_PROJECT_URL
