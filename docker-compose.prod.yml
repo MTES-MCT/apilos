@@ -1,0 +1,97 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "3"
+
+
+x-app-base: &app-base
+  image: ${APP_IMAGE}:${APP_IMAGE_TAG}
+  env_file:
+    - .env
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    clamav:
+      condition: service_started
+  logging: *default-logging
+  volumes:
+    - media_data:/app/media
+    - staticfiles_data:/app/staticfiles
+
+services:
+  web:
+    <<: *app-base
+    command: >-
+      bash -c "python manage.py migrate --noinput
+      && python manage.py collectstatic --noinput
+      && exec gunicorn core.wsgi:application --bind 0.0.0.0:8080 --workers ${GUNICORN_WORKERS:-4} --timeout ${GUNICORN_TIMEOUT:-60} --access-logfile - --error-logfile -"
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  worker:
+    <<: *app-base
+    command: bash bin/run_worker.sh
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "python", "-c", "import redis; redis.Redis.from_url('${REDIS_URL}/0').ping()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  postdeploy:
+    <<: *app-base
+    profiles: ["deploy"]
+    command: bash bin/post_deploy
+
+  postgres:
+    image: ${POSTGRES_IMAGE}:${POSTGRES_IMAGE_TAG}
+    env_file:
+      - .env
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: ${REDIS_IMAGE}:${REDIS_IMAGE_TAG}
+    command: redis-server /usr/local/etc/redis/redis.conf
+    volumes:
+      - redis_data:/data
+      - ./.docker/redis/conf/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  clamav:
+    image: ${CLAMAV_IMAGE}:${CLAMAV_IMAGE_TAG}
+    restart: unless-stopped
+    env_file:
+      - .env
+    logging: *default-logging
+
+volumes:
+  pg_data:
+  redis_data:
+  media_data:
+  staticfiles_data:

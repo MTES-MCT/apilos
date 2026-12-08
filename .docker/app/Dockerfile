@@ -43,7 +43,6 @@ COPY --exclude=.docker \
      --exclude=**/tests \
      --exclude=**/*_for_tests.json \
      --exclude=media/** \
-     --exclude=bin \
      --exclude=.env \
      --exclude=.env.test \
      --exclude=.env.test.local \
