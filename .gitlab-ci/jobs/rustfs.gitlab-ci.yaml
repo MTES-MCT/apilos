@@ -1,0 +1,20 @@
+include:
+  - local: '/.gitlab-ci/jobs/docker.gitlab-ci.yaml'
+
+# The application image is built in the child pipelines.
+build-image:
+  rules:
+    - when: never
+
+build-rustfs:
+  extends: .docker-build-image-if-unchanged
+  stage: build
+  resource_group: build-rustfs
+  variables:
+    DOCKER_TAG: rustfs-1.0.7
+    DOCKERFILE: .docker/rustfs/Dockerfile
+    DOCKER_CONTEXT: .docker/rustfs
+    DOCKER_TARGET: ""
+  rules:
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"
+    - when: never
