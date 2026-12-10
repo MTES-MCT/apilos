@@ -13,6 +13,8 @@ stages:
 variables:
   APP_IMAGE: harbor-cds.sully-group.fr/minlog/siap/apilos
   DOCKER_LOCAL_TAG: local-3.12
+  GITLAB_API_THREAD_URL: "https://git.sully-group.fr/api/v4/projects/${CI_MERGE_REQUEST_PROJECT_ID}/merge_requests/${CI_MERGE_REQUEST_IID}/discussions"
+  GITLAB_API_NOTES_URL: "https://git.sully-group.fr/api/v4/projects/${CI_MERGE_REQUEST_PROJECT_ID}/merge_requests/${CI_MERGE_REQUEST_IID}/notes"
 
 include:
   - local: '/.gitlab-ci/renovate.gitlab-ci.yaml'

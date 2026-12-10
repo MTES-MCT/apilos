@@ -20,9 +20,9 @@ workflow:
 include:
   - local: '.gitlab-ci/jobs/docker.gitlab-ci.yaml'
   - local: '.gitlab-ci/jobs/dependencies.gitlab-ci.yaml'
-  - project: 'PHP/gitlab-ci-template/eslint'
+  - project: 'industrialisation-outillage/docker-images'
     ref: main
-    file: '/template/eslint.template.yaml'
+    file: '/eslint/template/eslint.template.yaml'
   - local: '.gitlab-ci/jobs/test.gitlab-ci.yaml'
   - local: '.gitlab-ci/jobs/sonar.gitlab-ci.yaml'
 
@@ -40,8 +40,6 @@ npm audit:
   stage: security
   needs:
     - dependencies
-  variables:
-    GITLAB_API_NOTES_URL: "https://git.sully-group.fr/api/v4/projects/${CI_MERGE_REQUEST_PROJECT_ID}/merge_requests/${CI_MERGE_REQUEST_IID}/notes"
   allow_failure: true
   before_script:
     - npm install -g @netly/npm-audit-markdown
