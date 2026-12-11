@@ -9,6 +9,7 @@ stages:
   - test # Needed by gitlab SAST
   - renovate
   - security
+  - pages
 
 variables:
   APP_IMAGE: harbor-cds.sully-group.fr/minlog/siap/apilos
@@ -18,6 +19,7 @@ variables:
 
 include:
   - local: '/.gitlab-ci/renovate.gitlab-ci.yaml'
+  - local: '/.gitlab-ci/pages.gitlab-ci.yaml'
   - template: Jobs/SAST.gitlab-ci.yml
 
 # Pipelines for merge requests

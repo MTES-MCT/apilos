@@ -1,0 +1,12 @@
+pages:
+  stage: pages
+  image: harbor-cds.sully-group.fr/proxy_cache/library/python:3.12-slim
+  script:
+    - pip install --no-cache-dir -r doc-requirements.txt
+    - sphinx-build -b html docs public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_REF_NAME == "develop"
