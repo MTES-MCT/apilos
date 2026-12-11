@@ -6,7 +6,7 @@ stages:
   - mr
   - dev
   - recette
-  - test
+  - test # Needed by gitlab SAST
   - renovate
   - security
 
@@ -20,6 +20,7 @@ include:
   - local: '/.gitlab-ci/renovate.gitlab-ci.yaml'
   - template: Jobs/SAST.gitlab-ci.yml
 
+# Pipelines for merge requests
 mr:
   stage: mr
   trigger:
@@ -30,6 +31,7 @@ mr:
         && $CI_MERGE_REQUEST_TARGET_BRANCH_PROTECTED == "true"
     - when: never
 
+# Pipelines for 'develop' branch and development environment
 dev:
   stage: dev
   trigger:
@@ -39,6 +41,7 @@ dev:
     - if: $CI_COMMIT_REF_NAME == 'develop'
     - when: never
 
+# Pipelines for recette branch and recette environment
 recette:
   stage: recette
   trigger:
@@ -48,6 +51,7 @@ recette:
     - if: $CI_COMMIT_REF_NAME == 'recette'
     - when: never
 
+# Dependency track scan @see {https://dependencytrack-cds.sully-group.fr}
 cve-report:
   image: harbor-cds.sully-group.fr/industrialisation/cve-reporter:latest
   stage: security

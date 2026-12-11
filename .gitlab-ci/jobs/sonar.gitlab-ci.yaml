@@ -1,3 +1,5 @@
+# Run SonarQube analysis for code quality and security checks
+# Needs test job to have coverage report available for analysis
 sonar:
   image:
     name: harbor-cds.sully-group.fr/proxy_cache/sonarsource/sonar-scanner-cli:latest

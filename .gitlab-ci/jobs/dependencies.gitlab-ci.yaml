@@ -1,3 +1,4 @@
+# Install project dependencies for local target image
 dependencies:
   image: ${APP_IMAGE}:${DOCKER_TAG}
   stage: build

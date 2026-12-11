@@ -26,6 +26,7 @@ include:
   - local: '.gitlab-ci/jobs/test.gitlab-ci.yaml'
   - local: '.gitlab-ci/jobs/sonar.gitlab-ci.yaml'
 
+# Check syntax with ruff linter
 ruff check:
   image: ${APP_IMAGE}:${DOCKER_TAG}
   stage: lint
@@ -35,6 +36,7 @@ ruff check:
     - source .venv/bin/activate
     - ruff check .
 
+# Run npm audit for security vulnerabilities
 npm audit:
   image: harbor-cds.sully-group.fr/proxy_cache/library/node:26
   stage: security
@@ -53,11 +55,13 @@ npm audit:
         curl -X POST "${GITLAB_API_NOTES_URL}" -H "$PRIVATE_TOKEN" --data-urlencode "body=$(cat report.md)" -v
       fi
 
+# Run ESLint for JavaScript/TypeScript code quality checks
 eslint:
   needs:
     - build-image
   allow_failure: true # Temporaire
 
+# Run SonarQube analysis for code quality and security checks
 sonar:
   needs:
     - test

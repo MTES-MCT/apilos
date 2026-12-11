@@ -1,15 +1,16 @@
+# Docker build configuration
 .docker-image-setup:
     image: harbor-cds.sully-group.fr/industrialisation/docker:29.2.1-cli
     before_script:
-      - TAG=$(printf '%s' "$DOCKER_TAG" | sed 's|/|-|')
-      - IMAGE="${APP_IMAGE}:${TAG}"
-      - TARGET="${DOCKER_TARGET:-local}"
-      - DOCKERFILE=.docker/app/Dockerfile
-      - DOCKERFILE_HASH=$(sha256sum "$DOCKERFILE")
-      - DOCKERFILE_HASH=${DOCKERFILE_HASH%% *}
-      - DOCKER_CONTEXT=${DOCKER_CONTEXT:-.docker/app}
+      - TAG=$(printf '%s' "$DOCKER_TAG" | sed 's|/|-|') # Docker image tag
+      - IMAGE="${APP_IMAGE}:${TAG}" # Full Docker image name
+      - TARGET="${DOCKER_TARGET:-local}" # Docker build target
+      - DOCKERFILE=.docker/app/Dockerfile # Path to the Dockerfile
+      - DOCKERFILE_HASH=$(sha256sum "$DOCKERFILE") # Compute Dockerfile hash
+      - DOCKERFILE_HASH=${DOCKERFILE_HASH%% *} # Extract hash value
+      - DOCKER_CONTEXT=${DOCKER_CONTEXT:-.docker/app} # Docker build context
       - mkdir -p "$HOME/.docker"
-      - printf '%s' "$HARBOR_AUTH_CONFIG" | base64 -d > "$HOME/.docker/config.json"
+      - printf '%s' "$HARBOR_AUTH_CONFIG" | base64 -d > "$HOME/.docker/config.json" # Harbor auth config to push
 
 .docker-build-script:
   script:
@@ -36,6 +37,7 @@
   before_script:
     - !reference [.docker-image-setup, before_script]
     - |
+      # Check if the image already exists and matches the Dockerfile hash and target
       if PULL_OUTPUT=$(docker pull "$IMAGE" 2>&1); then
         IMAGE_HASH=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.sha256" }}' "$IMAGE")
         IMAGE_TARGET=$(docker image inspect --format '{{ index .Config.Labels "fr.gouv.apilos.dockerfile.target" }}' "$IMAGE")
@@ -45,6 +47,7 @@
         fi
         echo "Le Dockerfile ou la cible de $IMAGE a changé ; reconstruction."
       else
+        # if the image does not exists or cannot be pulled, then we need to build it
         case "$PULL_OUTPUT" in
           *"manifest unknown"*|*"MANIFEST_UNKNOWN"*|*"name unknown"*|*"NAME_UNKNOWN"*|*"unknown: repository ${APP_IMAGE#*/} not found"*|*"unknown: artifact ${IMAGE#*/} not found"*)
             echo "L'image $IMAGE n'existe pas ; construction."
@@ -60,6 +63,7 @@ build-image:
   extends: .docker-build-image-if-unchanged
   stage: build
 
+# Shadow stage for production Docker image build
 .docker-build-image-prod:
   extends: .docker-build-image
   stage: deploy
