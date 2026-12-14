@@ -20,9 +20,9 @@ workflow:
 include:
   - local: '.gitlab-ci/jobs/docker.gitlab-ci.yaml'
   - local: '.gitlab-ci/jobs/dependencies.gitlab-ci.yaml'
-  - project: 'industrialisation-outillage/docker-images'
+  - project: 'cds/common-ci-templates'
     ref: main
-    file: '/eslint/template/eslint.template.yaml'
+    file: '/eslint/eslint.template.yaml'
   - local: '.gitlab-ci/jobs/test.gitlab-ci.yaml'
   - local: '.gitlab-ci/jobs/sonar.gitlab-ci.yaml'
 
