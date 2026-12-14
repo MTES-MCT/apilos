@@ -136,10 +136,10 @@ cp .env.test .env.test.local
 Puis mettre à jour les variables d'environements si nécessaire, par exemple:
 
 ```ini
-DB_USER=apilos
-DB_NAME=apilos
+POSTGRES_USER=apilos
+POSTGRES_DB=apilos
 DB_HOST=localhost
-DB_PASSWORD=apilos
+POSTGRES_DB=apilos
 DB_PORT=5433
 ```
 
