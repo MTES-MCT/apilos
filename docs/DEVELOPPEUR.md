@@ -78,11 +78,50 @@ source .venv/bin/activate
 
 ### Services docker
 
-Les services `Postgresql` et `Redis` sont lancés avec Docker Compose
+Les services `Postgresql` et `Redis` sont lancés avec Docker Compose.
 
 ```sh
 docker-compose build
 docker-compose up -d
+```
+
+### Stockage S3 local avec RustFS
+
+RustFS est optionnel et conserve les profils `rustfs` et `standalone` :
+
+```sh
+docker compose --profile rustfs up -d --build --wait rustfs
+```
+
+Son image locale, définie dans `.docker/rustfs`, utilise le client `rc` déjà
+présent dans l'image RustFS. Son script d'entrypoint démarre RustFS,
+attend que l'API S3 soit disponible, puis crée uniquement les buckets manquants :
+
+* `apilos` (`AWS_STORAGE_BUCKET_NAME`) : documents et fichiers téléversés par APiLos.
+* `ecoloweb` (`AWS_ECOLOWEB_BUCKET_NAME`) : pièces jointes issues d'Ecoloweb,
+  notamment les fichiers `piecesJointes/`.
+
+Les buckets restent privés et leur contenu est conservé dans le volume
+`rustfs_data`. L'initialisation ne charge aucun document Ecoloweb et ne modifie
+pas les buckets existants. Une erreur d'initialisation arrête le conteneur ;
+celui-ci n'est déclaré prêt qu'une fois les buckets initialisés. Cette
+initialisation ne dépend pas de Python ni du `.venv` de l'application.
+
+La console est disponible sur <http://localhost:9001>, avec l'identifiant
+`apilos-local` et le mot de passe `apilos-local-secret`. Ces identifiants sont
+réservés au développement local.
+
+Pour activer le stockage S3 dans Django et Celery, ajouter les valeurs suivantes
+au fichier `.env` (pour une exécution hors Docker, par exemple avec `honcho`) :
+
+```ini
+AWS_ACCESS_KEY_ID=apilos-local
+AWS_SECRET_ACCESS_KEY=apilos-local-secret
+AWS_STORAGE_BUCKET_NAME=apilos
+AWS_ECOLOWEB_BUCKET_NAME=ecoloweb
+AWS_DEFAULT_ACL=private
+AWS_S3_REGION_NAME=fr-par
+AWS_S3_ENDPOINT_URL=http://rustfs:9000
 ```
 
 ### Variables d'environnement

@@ -4,8 +4,8 @@
     before_script:
       - TAG=$(printf '%s' "$DOCKER_TAG" | sed 's|/|-|') # Docker image tag
       - IMAGE="${APP_IMAGE}:${TAG}" # Full Docker image name
-      - TARGET="${DOCKER_TARGET:-local}" # Docker build target
-      - DOCKERFILE=.docker/app/Dockerfile # Path to the Dockerfile
+      - TARGET="${DOCKER_TARGET-local}" # Docker build target
+      - DOCKERFILE="${DOCKERFILE:-.docker/app/Dockerfile}" # Path to the Dockerfile
       - DOCKERFILE_HASH=$(sha256sum "$DOCKERFILE") # Compute Dockerfile hash
       - DOCKERFILE_HASH=${DOCKERFILE_HASH%% *} # Extract hash value
       - DOCKER_CONTEXT=${DOCKER_CONTEXT:-.docker/app} # Docker build context
@@ -14,17 +14,22 @@
 
 .docker-build-script:
   script:
-    - docker build -f "$DOCKERFILE" --target "$TARGET" -t "$IMAGE" $DOCKER_CONTEXT --no-cache
-      --label fr.gouv.apilos.dockerfile.sha256="$DOCKERFILE_HASH"
-      --label fr.gouv.apilos.dockerfile.target="$TARGET"
-      --label org.opencontainers.image.base.name="$APP_IMAGE"
-      --label org.opencontainers.image.created="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-      --label org.opencontainers.image.ref.title="${CI_PROJECT_NAMESPACE}-${CI_PROJECT_NAME}"
-      --label org.opencontainers.image.revision="$CI_COMMIT_SHA"
-      --label org.opencontainers.image.source="$CI_PROJECT_URL"
-      --label org.opencontainers.image.title="$CI_PROJECT_TITLE"
-      --label org.opencontainers.image.version="$TAG"
-      --label maintainer="${GITLAB_USER_LOGIN} <${GITLAB_USER_EMAIL}>"
+    - |
+      set --
+      if [ -n "$TARGET" ]; then
+        set -- --target "$TARGET"
+      fi
+      docker build -f "$DOCKERFILE" "$@" -t "$IMAGE" "$DOCKER_CONTEXT" --no-cache \
+        --label fr.gouv.apilos.dockerfile.sha256="$DOCKERFILE_HASH" \
+        --label fr.gouv.apilos.dockerfile.target="$TARGET" \
+        --label org.opencontainers.image.base.name="$APP_IMAGE" \
+        --label org.opencontainers.image.created="$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+        --label org.opencontainers.image.ref.title="${CI_PROJECT_NAMESPACE}-${CI_PROJECT_NAME}" \
+        --label org.opencontainers.image.revision="$CI_COMMIT_SHA" \
+        --label org.opencontainers.image.source="$CI_PROJECT_URL" \
+        --label org.opencontainers.image.title="$CI_PROJECT_TITLE" \
+        --label org.opencontainers.image.version="$TAG" \
+        --label maintainer="${GITLAB_USER_LOGIN} <${GITLAB_USER_EMAIL}>"
     - docker push "$IMAGE"
 
 .docker-build-image:

@@ -2,17 +2,17 @@ services:
   postgres:
     image: harbor-cds.sully-group.fr/proxy_cache/library/postgres:15.2-alpine
     environment:
-      - POSTGRES_USER=apilos
-      - POSTGRES_PASSWORD=apilos
+      POSTGRES_USER: apilos
+      POSTGRES_PASSWORD: apilos
     volumes:
       - pg_data:/var/lib/postgresql
       - .docker/postgres/scripts/:/docker-entrypoint-initdb.d
       - .docker/postgres/conf/postgresql.conf:/etc/postgresql/postgresql.conf
     ports:
-      - "5433:5432"
+      - "5432:5432"
 
   redis:
-    image: harbor-cds.sully-group.fr/proxy_cache/library/redis:7.0
+    image: harbor-cds.sully-group.fr/proxy_cache/library/redis:8.12
     restart: unless-stopped
     command: redis-server /usr/local/etc/redis/redis.conf
     volumes:
@@ -23,7 +23,7 @@ services:
     build:
       context: .docker/app
       target: local
-    image: apilos_app
+    image: harbor-cds.sully-group.fr/minlog/siap/apilos:local-3.12
     volumes:
       - .:/app
     working_dir: /app
@@ -35,7 +35,7 @@ services:
     build:
       context: .docker/app
       target: local
-    image: apilos_app
+    image: harbor-cds.sully-group.fr/minlog/siap/apilos:local-3.12
     volumes:
       - .:/app
     working_dir: /app
@@ -45,7 +45,36 @@ services:
     image: harbor-cds.sully-group.fr/proxy_cache/clamav/clamav:1.5
     ports:
       - "3310:3310"
+    profiles:
+      - clamav
+      - standalone
+
+  rustfs:
+    build:
+      context: .docker/rustfs
+    environment:
+      AWS_STORAGE_BUCKET_NAME: apilos
+      AWS_ECOLOWEB_BUCKET_NAME: ecoloweb
+      # Local development only.
+      RUSTFS_ACCESS_KEY: apilos-local
+      RUSTFS_SECRET_KEY: apilos-local-secret
+
+      RUSTFS_REGION: fr-par
+    ports:
+      - "9001:9001"
+    volumes:
+      - rustfs_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/rustfs-ready && curl --fail --silent http://localhost:9000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    profiles:
+      - rustfs
+      - standalone
 
 volumes:
   redis_data:
   pg_data:
+  rustfs_data:
