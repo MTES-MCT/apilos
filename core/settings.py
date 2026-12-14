@@ -251,21 +251,20 @@ MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
 WSGI_APPLICATION = "core.wsgi.application"
 
 try:
-    # dj_database_url is used in scalingo environment to interpret the
-    # connection configuration to the DB from a single URL with all path
-    # and credentials
+    # dj_database_url interprets the DB connection configuration from a
+    # single URL with all path and credentials (set in the environment)
     DATABASE_URL = config("DATABASE_URL")
     default_settings = dj_database_url.parse(DATABASE_URL)
 except decouple.UndefinedValueError:
     default_settings = {
         "ENGINE": "django.db.backends.postgresql",
-        "USER": get_env_variable("DB_USER"),
-        "NAME": get_env_variable("DB_NAME"),
+        "USER": get_env_variable("POSTGRES_USER"),
+        "NAME": get_env_variable("POSTGRES_DB"),
         "HOST": get_env_variable("DB_HOST"),
-        "PASSWORD": get_env_variable("DB_PASSWORD"),
+        "PASSWORD": get_env_variable("POSTGRES_PASSWORD"),
         "PORT": get_env_variable("DB_PORT", default="5432"),
         "TEST": {
-            "NAME": get_env_variable("DB_NAME") + "-test",
+            "NAME": get_env_variable("POSTGRES_DB") + "-test",
         },
         "ATOMIC_REQUESTS": False,
     }
