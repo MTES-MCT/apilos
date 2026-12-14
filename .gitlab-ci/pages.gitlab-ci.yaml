@@ -4,6 +4,7 @@ pages:
   script:
     - pip install --no-cache-dir -r doc-requirements.txt
     - sphinx-build -b html docs public
+    - cp public/README.html public/index.html
   artifacts:
     paths:
       - public
