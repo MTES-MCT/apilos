@@ -2,9 +2,9 @@
 
 Carte Airtable / Lien Mattermost : [Titre](https://…)
 
-Description plus détaillée de l'intention, l'approche ou de l'implémentation (ce qui n’est pas visible directement en lisant le code)
+Description plus détaillée de l'intention, l'approche ou de l'implémentation (ce qui n'est pas visible directement en lisant le code)
 
-**N'oublier pas de taguer** : `bug`, `enhancement`, `documentation`, `technical`, `dependencies` (+ `escalation`, `regression` si besion)
+**N'oublier pas de taguer** : `bug`, `enhancement`, `documentation`, `technical`, `dependencies` (+ `escalation`, `regression` si besoin)
 
 <!-- En cas d'évolution, se synchroniser avec l'équipe communication et répondre aux questions ci-dessous
 
@@ -45,13 +45,15 @@ En local / staging :
 Dans le cas où il y a des instructions spécifiques pour garantir un local fonctionnel pour le reste de l'équipe
 
 - …
- -->
+
+-->
 
 <!--
 
 ## Déploiement
 
- Dans le cas où il y a des instructions spécifiques de déploiement
+Dans le cas où il y a des instructions spécifiques de déploiement
 
 - …
- -->
+
+-->
