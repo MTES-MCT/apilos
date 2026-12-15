@@ -5,11 +5,12 @@ services:
       POSTGRES_USER: apilos
       POSTGRES_PASSWORD: apilos
     volumes:
-      - pg_data:/var/lib/postgresql
+      - pg_data:/var/lib/postgresql/data
       - .docker/postgres/scripts/:/docker-entrypoint-initdb.d
       - .docker/postgres/conf/postgresql.conf:/etc/postgresql/postgresql.conf
     ports:
       - "5432:5432"
+    shm_size: 1g
 
   redis:
     image: harbor-cds.sully-group.fr/proxy_cache/library/redis:8.12
