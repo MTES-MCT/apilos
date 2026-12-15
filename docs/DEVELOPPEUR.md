@@ -50,11 +50,6 @@ Il est conseillé d'installer un environnment virtuel pour isoler l'environnemen
 * Node >=18.14
 * docker
 * docker-compose
-* Client Scalingo nécessaire pour faire tourner certaine commande
-
-### Client Scalingo
-
-Installer et configurer le client Scalingo : https://doc.scalingo.com/platform/cli/start
 
 ### Javascript
 
@@ -172,13 +167,10 @@ honcho start -f Procfile.dev
 
 L'application est désormais disponible à l'adresse [http://localhost:8001](http://localhost:8001)
 
-### Population de la base de donnnées en environnement de développement
+### Population de la base de données en environnement de développement
 
-Le plus simple est de récupérer un backup de la base de données de l'environnement d'integration via l'interface de Scalingo et de le restaurer localement
-
-```sh
-make db-restore
-```
+Utiliser une archive PostgreSQL autorisée et suivre la procédure
+[de restauration locale](#restaurer-un-dump-de-base-de-donnees).
 
 ### ClamAV (optionnel)
 
@@ -312,39 +304,18 @@ python manage.py dumpdata auth --natural-foreign --natural-primary > users/fixtu
 
 ### Restaurer un dump de base de données
 
-Afin de restaurer _proprement_ un fichier de dump de base de données, en supprimant au préalable les tables existantes,
-on peut jouer le script suivant :
+Pour restaurer une archive PostgreSQL personnalisée (`.pgsql` ou `.dump`),
+démarrer le service PostgreSQL du Compose de développement, puis exécuter :
 
 ```bash
-make db-restore
+docker compose up -d postgres
+make db-restore DUMP_FILE=/chemin/vers/sauvegarde.pgsql CONFIRM_DB_RESTORE=1
 ```
 
-### Restaurer un dump sur un environnement Scalingo
-
-**⚠️⚠️⚠️ Cette opération va supprimer les données sur l'environnement cible, n'executer cette commande que si vous êtes sûr de vous.**
-
-Ouvrir un tunnel (cf. le dashboard de la base de données) :
-
-```sh
-DB_URL=postgres://<user>:<password>@<server>:<port>/<database>?sslmode=prefer
-scalingo --app my-app db-tunnel --identity ~/.ssh/my_ssh_key $DB_URL
-```
-
-la commande retourne l'url d'accès à la base de données
-
-```
-Building tunnel to apilos-stag-3603.postgresql.dbs.scalingo.com:37228
-You can access your database on:
-127.0.0.1:10000
-```
-
-Dans un autre terminal, lancer la restauration
-
-```sh
-DB_URL=postgres://<user>:<password>@127.0.0.1:10000/<database>?sslmode=prefer
-DUMP_FILE=</path/to/dump/file>
-pg_restore -d "${DB_URL}" --clean --no-acl --no-owner --no-privileges "${DUMP_FILE}"
-```
+**Attention :** la base `apilos` du service `postgres` est supprimée et recréée.
+Vérifier le contexte Docker et sauvegarder les données locales au préalable.
+En cas d'échec, la base peut rester vide ou partiellement restaurée.
+Les migrations Django ne sont pas exécutées automatiquement.
 
 ## MOCK CERBERE
 
