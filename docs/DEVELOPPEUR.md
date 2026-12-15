@@ -389,11 +389,13 @@ Les statistiques de développement par mois sont disponibles dans le fichier `DE
 
 ## Mise à jour de la documentation technique
 
-La documentation technique est maintenue dans la dossiers [docs](./docs) et elle est publiée avec la librairie python [sphynx](https://www.sphinx-doc.org/en/master/index.html)
+La documentation technique est maintenue dans le dossier `docs`, générée avec
+[Sphinx](https://www.sphinx-doc.org/en/master/index.html) et publiée sur
+[GitLab Pages](https://pages-cds.sully-group.fr/apilos-be14bb/).
 
-les images sont stockées dans le répertoire [docs/_static](https://github.com/MTES-MCT/apilos/tree/main/docs/_static)
+Les images sont stockées dans le répertoire `docs/_static`.
 
-### Installation des librairie de génération de la documentation
+### Installation des dépendances de génération de la documentation
 
 ```sh
 pip install -r doc-requirements.txt
@@ -408,7 +410,7 @@ rm -rf _build
 sphinx-build -M html docs _build
 ```
 
-La documentation est viualisable avec un navigateur à partir du fichier [_build/html/README.html](_build/html/README.html)
+Ouvrir le fichier `_build/html/README.html` dans un navigateur.
 
 ## Commandes de diagnostic
 

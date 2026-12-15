@@ -14,4 +14,4 @@ APiLos est un produit de la plateforme SIAP (Système d'information des aides à
 
 ## Documention technique
 
-La documentation technique est entretenu dans le dossiers [./docs](./docs/) et publié sur [github.io](https://mtes-mct.github.io/apilos/README.html)
+La documentation technique est maintenue dans le dossier [./docs](./docs/) et publiée sur [GitLab Pages](https://pages-cds.sully-group.fr/apilos-be14bb/).
