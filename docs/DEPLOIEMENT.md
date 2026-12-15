@@ -26,20 +26,21 @@ La config est ici : [.github/workflows](https://github.com/MTES-MCT/apilos/tree/
 
 ### Comment release
 
-- Taggez le dernier commit de la branche main et uploadez sur github.
+- Créez un tag de version et poussez-le sur le dépôt GitLab.
 
 `git tag v1.23.0`
-`git push --tags`
+`git push <remote-gitlab> v1.23.0`
 
-La CI va lancer les tests, déployer en production et créer une release.
+La CI GitLab crée une release pour ce tag, sans relancer les tests.
+La création de la release ne déploie pas l'application en production.
 
 - Vérifiez que les déploiements en production se passent bien en consultant les logs. Une CI verte ne veut pas dire que le déploiement a fonctionné.
 
-- Ajoutez le changelog technique à la release github, vous pouvez le générer avec la commande
+- Ajoutez le changelog technique à la release GitLab, vous pouvez le générer avec la commande
 
 `git log v1.23.0...v1.22.0 --oneline`
 
-- Toujours sur la release github, ajoutez les sections Fonctionnalités, Correctifs, Mise à jour des dépendances et Amélioratons techniques. Ajoutez-y les lignes de changelog qui correspondent en reformulant pour les rendre compréhensible par quelqu'un de non-technique. Inspirez-vous des releases précédentes.
+- Toujours sur la release GitLab, ajoutez les sections Fonctionnalités, Correctifs, Mise à jour des dépendances et Amélioratons techniques. Ajoutez-y les lignes de changelog qui correspondent en reformulant pour les rendre compréhensible par quelqu'un de non-technique. Inspirez-vous des releases précédentes.
 
 - Prévenez de la mise en production sur mattermost, ainsi que sur le slack du SIAP.
 

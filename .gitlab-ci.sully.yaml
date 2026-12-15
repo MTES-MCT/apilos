@@ -11,6 +11,7 @@ stages:
   - renovate
   - security
   - pages
+  - release
 
 variables:
   APP_IMAGE: harbor-cds.sully-group.fr/minlog/siap/apilos
@@ -54,6 +55,19 @@ recette:
   rules:
     - if: $CI_COMMIT_REF_NAME == 'recette'
     - when: never
+
+release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_TAG =~ /^v[^\/]*\.[^\/]*\.[^\/]*$/'
+    - when: never
+  script:
+    - echo "Création de la release ${CI_COMMIT_TAG}"
+  release:
+    name: 'Release $CI_COMMIT_TAG'
+    tag_name: '$CI_COMMIT_TAG'
+    description: 'Release $CI_COMMIT_TAG'
 
 # Dependency track scan @see {https://dependencytrack-cds.sully-group.fr}
 cve-report:
