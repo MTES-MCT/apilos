@@ -189,15 +189,14 @@ Quelques informations complémentaires:
 
 Metabase est accessible à l'adresse [https://apilos-metabase-prod.osc-fr1.scalingo.io/](https://apilos-metabase-prod.osc-fr1.scalingo.io/)
 
-## Deploiement de la documentation technique
+## Déploiement de la documentation technique
 
-Les librairies nécessaires à la génération de la documentation sont maintenus dans le document [doc-requirements.txt](https://github.com/MTES-MCT/apilos/tree/main/doc-requirements.txt), généré avec pip-tools depuis [doc-requirements.in](https://github.com/MTES-MCT/apilos/tree/main/doc-requirements.in)
-
-La publication est executé à chaque mise à jour de la branch main via l'action github [publish-docs.yml](https://github.com/MTES-MCT/apilos/tree/main/.github/workflows/publish-docs.yml)
-
-La configuration Github suivante est nécessaire :
-
-![](./_static/configuration_github_pages_apilos.png)
+La documentation est publiée sur [GitLab Pages](https://pages-cds.sully-group.fr/apilos-be14bb/).
+Le job défini dans `.gitlab-ci/pages.gitlab-ci.yaml` s'exécute pour la branche
+par défaut et pour `develop`. Il installe les dépendances de
+`doc-requirements.txt`, génère les pages avec Sphinx dans `public`, puis copie
+`README.html` vers `index.html` pour la page d'accueil. Le fichier de
+dépendances est généré avec pip-tools depuis `doc-requirements.in`.
 
 
 ## Configuration d’une clé SSH pour Scalingo et GitHub
