@@ -69,7 +69,7 @@ known-third-party = [
     "django_cas_ng",
     "django",
     "docx",
-    "docxtpl",
+    "docform",
     "drf_spectacular",
     "factory",
     "openpyxl",

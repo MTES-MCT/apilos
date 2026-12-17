@@ -15,7 +15,7 @@ from django.core.files.storage import default_storage
 from django.forms.models import model_to_dict
 from django.template.defaultfilters import date as template_date
 from docx.shared import Inches
-from docxtpl import DocxTemplate, InlineImage
+from docform import DocxTemplate, InlineImage
 
 from conventions.forms.convention_form_attribution import (
     ConventionResidenceAttributionForm,
