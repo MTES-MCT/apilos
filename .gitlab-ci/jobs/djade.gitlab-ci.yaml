@@ -1,0 +1,20 @@
+# Check Django templates formatting with djade
+djade:
+  image: ${APP_IMAGE}:${DOCKER_TAG}
+  stage: lint
+  needs:
+    - dependencies
+  allow_failure: true
+  script:
+    - source .venv/bin/activate
+    - EXIT_CODE=0
+    - find templates -name "*.html" -print0 | xargs -0 djade --check --target-version 5.1 > djade_report.txt 2>&1 || EXIT_CODE=$?
+    - >
+      if [ "$EXIT_CODE" -ne 0 ]; then
+        echo "Problèmes de formatage djade détectés, ajout d'un thread dans la MR"
+        cat djade_report.txt
+        BODY=$(printf "### Vérification djade (templates Django)\n\nDes templates ne respectent pas le formatage \`djade\` :\n\n\`\`\`text\n%s\n\`\`\`\n\nLancez \`djade --target-version 5.1\` en local pour corriger." "$(cat djade_report.txt)")
+        curl -sS -X POST "${GITLAB_API_THREAD_URL}" -H "$PRIVATE_TOKEN" --data-urlencode "body=${BODY}"
+      fi
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"

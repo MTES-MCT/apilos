@@ -20,7 +20,7 @@ workflow:
 include:
   - local: '.gitlab-ci/jobs/docker.gitlab-ci.yaml'
   - local: '.gitlab-ci/jobs/dependencies.gitlab-ci.yaml'
-  - local: '.gitlab-ci/jobs/pre-commit.gitlab-ci.yaml'
+  - local: '.gitlab-ci/jobs/djade.gitlab-ci.yaml'
   - project: 'cds/common-ci-templates'
     ref: main
     file: '/eslint/eslint.template.yaml'
