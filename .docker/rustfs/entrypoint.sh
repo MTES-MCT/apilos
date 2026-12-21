@@ -30,8 +30,12 @@ until curl --fail --silent --max-time 2 http://localhost:9000/health >/dev/null;
 done
 
 rc alias set local http://localhost:9000 "$RUSTFS_ACCESS_KEY" "$RUSTFS_SECRET_KEY"
-rc bucket create --ignore-existing "local/$AWS_STORAGE_BUCKET_NAME"
-rc bucket create --ignore-existing "local/$AWS_ECOLOWEB_BUCKET_NAME"
+if [ -n "${AWS_STORAGE_BUCKET_NAME:-}" ]; then
+    rc bucket create --ignore-existing "local/$AWS_STORAGE_BUCKET_NAME"
+fi
+if [ -n "${AWS_ECOLOWEB_BUCKET_NAME:-}" ]; then
+    rc bucket create --ignore-existing "local/$AWS_ECOLOWEB_BUCKET_NAME"
+fi
 touch /tmp/rustfs-ready
 
 wait "$server_pid"
